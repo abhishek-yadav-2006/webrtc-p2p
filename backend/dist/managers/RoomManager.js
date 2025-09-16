@@ -1,0 +1,53 @@
+let GLOBAL_ROOM_ID = 1;
+export class RoomManager {
+    rooms;
+    constructor() {
+        this.rooms = new Map();
+    }
+    createRoom(user1, user2) {
+        const roomId = this.generate().toString();
+        this.rooms.set(roomId.toString(), {
+            user1,
+            user2
+        });
+        user1?.socket.emit("send-offer", {
+            roomId
+        });
+    }
+    onOffer(roomId, sdp, senderSocketId) {
+        const room = this.rooms.get(roomId);
+        if (!room) {
+            return;
+        }
+        const receivingUser = room.user1.socket.id == senderSocketId ? room.user2 : room.user1;
+        console.log("onoffer");
+        receivingUser?.socket.emit("offer", {
+            sdp,
+            roomId
+        });
+    }
+    onAnswer(roomId, sdp, senderSocketId) {
+        const room = this.rooms.get(roomId);
+        if (!room) {
+            return;
+        }
+        const receivingUser = room.user1.socket.id == senderSocketId ? room.user2 : room.user1;
+        console.log("onanswer");
+        receivingUser?.socket.emit("answer", {
+            sdp,
+            roomId
+        });
+    }
+    onIceCandidates(roomId, candidate, senderSocketId, type) {
+        const room = this.rooms.get(roomId);
+        if (!room) {
+            return;
+        }
+        const receivingUser = room.user1.socket.id == senderSocketId ? room.user2 : room.user1;
+        receivingUser.socket.emit("add-ice-candidate", ({ candidate }));
+    }
+    generate() {
+        return GLOBAL_ROOM_ID++;
+    }
+}
+//# sourceMappingURL=RoomManager.js.map
